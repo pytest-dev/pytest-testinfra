@@ -388,7 +388,7 @@ class AnsibleRunner:
         args += [host]
         with tempfile.TemporaryDirectory() as d:
             args.insert(0, d)
-            out = local.run_expect([0, 2, 8], cmd, *args)
+            out = local.run_expect([0, 2, 4, 8], cmd, *args)
             files = os.listdir(d)
             if not files and "skipped" in out.stdout.lower():
                 return {
@@ -401,12 +401,16 @@ class AnsibleRunner:
             fpath = os.path.join(d, files[0])
             try:
                 with open(fpath, encoding="ascii") as f:
-                    return json.load(f)
+                    result = json.load(f)
             except UnicodeDecodeError:
                 if get_encoding is None:
                     raise
                 with open(fpath, encoding=get_encoding()) as f:
-                    return json.load(f)
+                    result = json.load(f)
+            if result.get("unreachable"):
+                msg = result.get("msg", "")
+                raise RuntimeError(f"Ansible host {host} is unreachable: {msg}")
+            return result
 
     @classmethod
     def get_runner(cls, inventory: str | None) -> "AnsibleRunner":
