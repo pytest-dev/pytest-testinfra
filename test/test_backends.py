@@ -476,6 +476,28 @@ def test_ansible_unknown_option():
         runner.options_to_cli({"unknown": True})
 
 
+def test_ansible_unreachable_host(monkeypatch):
+    def run_expect(expected, cmd, *args):
+        assert 4 in expected
+        with open(os.path.join(args[0], "host"), "w", encoding="ascii") as f:
+            f.write(
+                '{"changed": false, "unreachable": true, '
+                '"msg": "Failed to connect to the host via ssh"}'
+            )
+
+        class Result:
+            stdout = ""
+
+        return Result()
+
+    monkeypatch.setattr("testinfra.utils.ansible_runner.local.run_expect", run_expect)
+    with pytest.raises(RuntimeError) as exc:
+        AnsibleRunner().run_module("host", "ping", None)
+    assert str(exc.value) == (
+        "Ansible host host is unreachable: Failed to connect to the host via ssh"
+    )
+
+
 def test_backend_importables():
     # check that all declared backends are importable and the backend name
     # is set correctly
