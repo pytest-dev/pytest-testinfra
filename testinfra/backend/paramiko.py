@@ -82,7 +82,7 @@ class ParamikoBackend(base.BaseBackend):
                 cfg["gss_auth"] = value == "yes"
             elif key == "gssapiauthentication":
                 cfg["gss_kex"] = value == "yes"
-            elif key == "proxycommand":
+            elif key == "proxycommand" and value is not None:
                 cfg["sock"] = paramiko.ProxyCommand(value)
             elif key == "include":
                 new_config_path = os.path.join(

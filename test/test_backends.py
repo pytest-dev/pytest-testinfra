@@ -623,6 +623,20 @@ def test_ssh_hostspec(hostspec, expected):
     assert command == expected
 
 
+def test_paramiko_proxycommand_none():
+    import paramiko
+
+    from testinfra.backend.paramiko import ParamikoBackend
+
+    ssh_config = paramiko.SSHConfig()
+    ssh_config.parse(StringIO("Host example.com\n  ProxyCommand none\n  Port 2222\n"))
+    backend = ParamikoBackend("example.com")
+    cfg = {}
+    backend._load_ssh_config(paramiko.SSHClient(), cfg, ssh_config)
+    assert "sock" not in cfg
+    assert cfg["port"] == 2222
+
+
 def test_paramiko_ssh_config_does_not_override_explicit_user():
     import paramiko
 
