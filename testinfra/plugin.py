@@ -201,7 +201,7 @@ def pytest_configure(config):
         logging.getLogger("testinfra").setLevel(logging.DEBUG)
     if config.getoption("--nagios"):
         # disable and re-enable terminalreporter to write in a tempfile
-        reporter = config.pluginmanager.getplugin("terminalreporter")
+        reporter = config.pluginmanager.get_plugin("terminalreporter")
         if reporter:
             out = SpooledTemporaryFile(encoding=sys.stdout.encoding)
             config.pluginmanager.unregister(reporter)
@@ -212,6 +212,6 @@ def pytest_configure(config):
 
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
-    reporter = session.config.pluginmanager.getplugin("nagiosreporter")
+    reporter = session.config.pluginmanager.get_plugin("nagiosreporter")
     if reporter:
         session.exitstatus = reporter.report()
