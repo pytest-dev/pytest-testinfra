@@ -13,6 +13,7 @@
 import operator
 import os
 import tempfile
+from io import StringIO
 
 import pytest
 
@@ -23,36 +24,36 @@ from testinfra.backend.winrm import _quote
 from testinfra.utils.ansible_runner import AnsibleRunner
 
 HOSTS = [
-    "ssh://debian_bookworm",
-    "safe-ssh://debian_bookworm",
-    "docker://debian_bookworm",
-    "paramiko://debian_bookworm",
-    "ansible://debian_bookworm",
-    "ansible://debian_bookworm?force_ansible=True",
+    "ssh://debian_trixie",
+    "safe-ssh://debian_trixie",
+    "docker://debian_trixie",
+    "paramiko://debian_trixie",
+    "ansible://debian_trixie",
+    "ansible://debian_trixie?force_ansible=True",
 ]
 USER_HOSTS = [
-    "ssh://user@debian_bookworm",
-    "safe-ssh://user@debian_bookworm",
-    "docker://user@debian_bookworm",
-    "paramiko://user@debian_bookworm",
-    "ansible://user@debian_bookworm",
-    "ansible://user@debian_bookworm?force_ansible=True",
+    "ssh://user@debian_trixie",
+    "safe-ssh://user@debian_trixie",
+    "docker://user@debian_trixie",
+    "paramiko://user@debian_trixie",
+    "ansible://user@debian_trixie",
+    "ansible://user@debian_trixie?force_ansible=True",
 ]
 SUDO_HOSTS = [
-    "ssh://user@debian_bookworm?sudo=True",
-    "safe-ssh://user@debian_bookworm?sudo=True",
-    "docker://user@debian_bookworm?sudo=True",
-    "paramiko://user@debian_bookworm?sudo=True",
-    "ansible://user@debian_bookworm?sudo=True",
-    "ansible://user@debian_bookworm?force_ansible=True&sudo=True",
+    "ssh://user@debian_trixie?sudo=True",
+    "safe-ssh://user@debian_trixie?sudo=True",
+    "docker://user@debian_trixie?sudo=True",
+    "paramiko://user@debian_trixie?sudo=True",
+    "ansible://user@debian_trixie?sudo=True",
+    "ansible://user@debian_trixie?force_ansible=True&sudo=True",
 ]
 SUDO_USER_HOSTS = [
-    "ssh://debian_bookworm?sudo=True&sudo_user=user",
-    "safe-ssh://debian_bookworm?sudo=True&sudo_user=user",
-    "docker://debian_bookworm?sudo=True&sudo_user=user",
-    "paramiko://debian_bookworm?sudo=True&sudo_user=user",
-    "ansible://debian_bookworm?sudo=True&sudo_user=user",
-    "ansible://debian_bookworm?force_ansible=True&sudo=True&sudo_user=user",
+    "ssh://debian_trixie?sudo=True&sudo_user=user",
+    "safe-ssh://debian_trixie?sudo=True&sudo_user=user",
+    "docker://debian_trixie?sudo=True&sudo_user=user",
+    "paramiko://debian_trixie?sudo=True&sudo_user=user",
+    "ansible://debian_trixie?sudo=True&sudo_user=user",
+    "ansible://debian_trixie?force_ansible=True&sudo=True&sudo_user=user",
 ]
 
 
@@ -75,32 +76,33 @@ def test_command(host):
 
 @pytest.mark.testinfra_hosts(*HOSTS)
 def test_encoding(host):
-    # bookworm image is fr_FR@ISO-8859-15
+    # trixie image is fr_FR@ISO-8859-15
     cmd = host.run("ls -l %s", "/é")
     if host.backend.get_connection_type() == "docker":
         # docker bug ?
         assert cmd.stderr_bytes == (
             b"ls: impossible d'acc\xe9der \xe0 '/\xef\xbf\xbd': "
-            b"Aucun fichier ou dossier de ce type\n"
+            b"Aucun fichier ou dossier de ce nom\n"
         )
     elif host.backend.get_connection_type() == "ansible" and host.backend.force_ansible:
         # XXX: this encoding issue comes directly from ansible
         # not sure how to handle this...
-        assert (
+        assert cmd.failed
+        assert "surrogates not allowed" in cmd.stderr or (
             cmd.stderr
-            == "ls: impossible d'acc\udce9der \udce0 '/é': Aucun fichier ou dossier de ce type"
+            == "ls: impossible d'acc\udce9der \udce0 '/é': Aucun fichier ou dossier de ce nom"
         )
     else:
         assert cmd.stderr_bytes == (
             b"ls: impossible d'acc\xe9der \xe0 '/\xe9': "
-            b"Aucun fichier ou dossier de ce type\n"
+            b"Aucun fichier ou dossier de ce nom\n"
         )
         assert cmd.stderr == (
-            "ls: impossible d'accéder à '/é': Aucun fichier ou dossier de ce type\n"
+            "ls: impossible d'accéder à '/é': Aucun fichier ou dossier de ce nom\n"
         )
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm?force_ansible=True")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie?force_ansible=True")
 def test_ansible_any_error_fatal(host):
     os.environ["ANSIBLE_ANY_ERRORS_FATAL"] = "True"
     try:
@@ -210,6 +212,30 @@ def test_ansible_get_variables():
             {
                 "NAME": "ssh",
                 "host.name": "host",
+            },
+        ),
+        (
+            {},
+            b"host ansible_host=vsock%555",
+            {
+                "NAME": "ssh",
+                "host.name": "vsock%555",
+            },
+        ),
+        (
+            {},
+            b"host ansible_host=vsock/555",
+            {
+                "NAME": "ssh",
+                "host.name": "vsock/555",
+            },
+        ),
+        (
+            {},
+            b"host ansible_connection=lxd ansible_host=remote:container",
+            {
+                "NAME": "lxc",
+                "name": "remote:container",
             },
         ),
         (
@@ -474,6 +500,28 @@ def test_ansible_unknown_option():
         runner.options_to_cli({"unknown": True})
 
 
+def test_ansible_unreachable_host(monkeypatch):
+    def run_expect(expected, cmd, *args):
+        assert 4 in expected
+        with open(os.path.join(args[0], "host"), "w", encoding="ascii") as f:
+            f.write(
+                '{"changed": false, "unreachable": true, '
+                '"msg": "Failed to connect to the host via ssh"}'
+            )
+
+        class Result:
+            stdout = ""
+
+        return Result()
+
+    monkeypatch.setattr("testinfra.utils.ansible_runner.local.run_expect", run_expect)
+    with pytest.raises(RuntimeError) as exc:
+        AnsibleRunner().run_module("host", "ping", None)
+    assert str(exc.value) == (
+        "Ansible host host is unreachable: Failed to connect to the host via ssh"
+    )
+
+
 def test_backend_importables():
     # check that all declared backends are importable and the backend name
     # is set correctly
@@ -482,12 +530,12 @@ def test_backend_importables():
         assert obj.get_connection_type() == connection_type
 
 
-@pytest.mark.testinfra_hosts("docker://rockylinux9", "ssh://rockylinux9")
+@pytest.mark.testinfra_hosts("docker://rockylinux10", "ssh://rockylinux10")
 def test_docker_encoding(host):
     encoding = host.check_output(
         "python3 -c 'import locale;print(locale.getpreferredencoding())'"
     )
-    assert encoding == "UTF-8"
+    assert encoding.upper() == "UTF-8"
     string = "ťēꞩƫìṇḟřặ ṧꝕèȃǩ ửƫᵮ8"
     assert host.check_output("echo %s | tee /tmp/s.txt", string) == string
     assert host.file("/tmp/s.txt").content_string.strip() == string
@@ -619,6 +667,39 @@ def test_ssh_hostspec(hostspec, expected):
     cmd, cmd_args = backend._build_ssh_command("true")
     command = backend.quote(" ".join(cmd), *cmd_args)
     assert command == expected
+
+
+def test_paramiko_proxycommand_none():
+    import paramiko
+
+    from testinfra.backend.paramiko import ParamikoBackend
+
+    ssh_config = paramiko.SSHConfig()
+    ssh_config.parse(StringIO("Host example.com\n  ProxyCommand none\n  Port 2222\n"))
+    backend = ParamikoBackend("example.com")
+    cfg = {}
+    backend._load_ssh_config(paramiko.SSHClient(), cfg, ssh_config)
+    assert "sock" not in cfg
+    assert cfg["port"] == 2222
+
+
+def test_paramiko_ssh_config_does_not_override_explicit_user():
+    import paramiko
+
+    from testinfra.backend.paramiko import ParamikoBackend
+
+    ssh_config = paramiko.SSHConfig()
+    ssh_config.parse(StringIO("Host *\n  User configuser\n"))
+
+    backend = ParamikoBackend("explicit@example.com")
+    cfg = {"username": backend.host.user}
+    backend._load_ssh_config(paramiko.SSHClient(), cfg, ssh_config)
+    assert cfg["username"] == "explicit"
+
+    backend = ParamikoBackend("example.com")
+    cfg = {"username": backend.host.user}
+    backend._load_ssh_config(paramiko.SSHClient(), cfg, ssh_config)
+    assert cfg["username"] == "configuser"
 
 
 def test_get_hosts():

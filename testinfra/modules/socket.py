@@ -12,7 +12,6 @@
 
 import functools
 import socket
-from typing import Optional
 
 from testinfra.modules.base import Module
 
@@ -121,7 +120,7 @@ class Socket(Module):
         )
 
     @property
-    def clients(self) -> list[Optional[tuple[str, int]]]:
+    def clients(self) -> list[tuple[str, int] | None]:
         """Return a list of clients connected to a listening socket
 
         For tcp and udp sockets a list of pair (address, port) is returned.
@@ -134,7 +133,7 @@ class Socket(Module):
         [None, None, None]
 
         """
-        sockets: list[Optional[tuple[str, int]]] = []
+        sockets: list[tuple[str, int] | None] = []
         for sock in self._iter_sockets(False):
             if sock[0] != self.protocol:
                 continue
@@ -325,7 +324,7 @@ class BSDSocket(Socket):
             splitted = line.split()
             # FreeBSD: tcp4/tcp6
             # OpeNBSD/NetBSD: tcp/tcp6
-            if splitted[0] in ("tcp", "udp", "udp4", "tcp4", "tcp6", "udp6"):
+            if splitted[0] in ("tcp", "tcp4", "tcp6", "udp", "udp4", "udp6"):
                 address = splitted[3]
                 if address == "*.*":
                     # On OpenBSD 6.3 (issue #338)
@@ -337,10 +336,7 @@ class BSDSocket(Socket):
 
                 if host == "*":
                     host = "::" if splitted[0] in ("udp6", "tcp6") else "0.0.0.0"
-                if splitted[0] in ("udp", "udp6", "udp4"):
-                    protocol = "udp"
-                elif splitted[0] in ("tcp", "tcp6", "tcp4"):
-                    protocol = "tcp"
+                protocol = "udp" if splitted[0] in ("udp", "udp6", "udp4") else "tcp"
 
                 remote = splitted[4]
                 if remote == "*.*" and listening:
@@ -349,8 +345,12 @@ class BSDSocket(Socket):
                     remote_host, remote_port = remote.rsplit(".", 1)
                     remote_port = int(remote_port)
                     yield protocol, host, port, remote_host, remote_port
-            elif len(splitted) == 9 and splitted[1] in ("stream", "dgram"):
-                if (splitted[4] != "0" and listening) or (
-                    splitted[4] == "0" and not listening
-                ):
-                    yield "unix", splitted[-1]
+            elif (
+                len(splitted) == 9
+                and splitted[1] in ("stream", "dgram")
+                and (
+                    (splitted[4] != "0" and listening)
+                    or (splitted[4] == "0" and not listening)
+                )
+            ):
+                yield "unix", splitted[-1]

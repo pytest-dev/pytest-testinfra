@@ -1,13 +1,14 @@
-FROM debian:bookworm
+FROM debian:trixie
 
 ENV container docker
 
-RUN apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends \
+RUN apt update && \
+    DEBIAN_FRONTEND=noninteractive apt -y install --no-install-recommends \
     lsb-release \
     python3-pip \
+    python3-setuptools \
     openssh-server \
-    puppet \
+    puppet-agent \
     locales \
     sudo \
     supervisor \
@@ -65,8 +66,15 @@ RUN virtualenv /v
 RUN /v/bin/pip install -U pip
 RUN /v/bin/pip install 'requests==2.30.0'
 
-# install salt
-RUN python3 -m pip install --break-system-packages --no-cache salt tornado distro looseversion msgpack pyyaml packaging jinja2
+# install salt in a virtualenv, pip cannot upgrade python packages owned by debian
+# timelib (salt dependency) has no linux wheel and must be compiled
+RUN apt update && \
+    DEBIAN_FRONTEND=noninteractive apt -y install --no-install-recommends gcc libc6-dev python3-dev && \
+    virtualenv /opt/salt && \
+    /opt/salt/bin/pip install --no-cache salt tornado distro looseversion msgpack pyyaml packaging jinja2 && \
+    apt -y purge --auto-remove gcc libc6-dev python3-dev && \
+    rm -rf /var/lib/apt/lists/*
+ENV PATH $PATH:/opt/salt/bin
 
 ENV LANG fr_FR.ISO-8859-15
 ENV LANGUAGE fr_FR
