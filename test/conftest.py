@@ -54,7 +54,7 @@ ANSIBLE_HOSTVARS = """$ANSIBLE_VAULT;1.1;AES256
 """
 
 DOCKER_IMAGES = [
-    "rockylinux9",
+    "rockylinux10",
     "debian_trixie",
 ]
 
@@ -179,7 +179,7 @@ def host(request, tmpdir_factory):
         # Wait ssh to be up
         service = testinfra.get_host(docker_id, connection="docker").service
 
-        service_name = "sshd" if image == "rockylinux9" else "ssh"
+        service_name = "sshd" if image == "rockylinux10" else "ssh"
 
         while not service(service_name).is_running:
             time.sleep(0.5)

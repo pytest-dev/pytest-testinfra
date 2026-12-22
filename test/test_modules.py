@@ -27,7 +27,7 @@ all_images = pytest.mark.testinfra_hosts(
     *[
         f"docker://{image}"
         for image in (
-            "rockylinux9",
+            "rockylinux10",
             "debian_trixie",
         )
     ]
@@ -39,13 +39,13 @@ def test_package(host, docker_image):
     assert not host.package("zsh").is_installed
     ssh = host.package("openssh-server")
     version = {
-        "rockylinux9": "9.",
+        "rockylinux10": "9.",
         "debian_trixie": "1:10.0",
     }[docker_image]
     assert ssh.is_installed
     assert ssh.version.startswith(version)
     release = {
-        "rockylinux9": ".el9",
+        "rockylinux10": ".el10",
         "debian_trixie": None,
     }[docker_image]
     if release is None:
@@ -62,7 +62,7 @@ def test_held_package(host):
 
 
 @pytest.mark.destructive
-@pytest.mark.testinfra_hosts("docker://rockylinux9")
+@pytest.mark.testinfra_hosts("docker://rockylinux10")
 def test_rpmdb_corrupted(host):
     host.check_output("dd if=/dev/zero of=/var/lib/rpm/rpmdb.sqlite bs=1024 count=1")
     with pytest.raises(RuntimeError) as excinfo:
@@ -72,7 +72,7 @@ def test_rpmdb_corrupted(host):
     ) in str(excinfo.value)
 
 
-@pytest.mark.testinfra_hosts("docker://rockylinux9")
+@pytest.mark.testinfra_hosts("docker://rockylinux10")
 def test_non_default_package_tool(host):
     # Make non-default pkg tool binary present
     host.run("install -m a+rx /bin/true /usr/bin/dpkg-query")
@@ -100,7 +100,7 @@ def test_systeminfo(host, docker_image):
     assert host.system_info.type == "linux"
 
     release, distribution, codename, arch = {
-        "rockylinux9": (r"^9.\d+$", "rocky", None, "x86_64"),
+        "rockylinux10": (r"^10.\d+$", "rocky", None, "x86_64"),
         "debian_trixie": (r"^13", "debian", "trixie", "x86_64"),
     }[docker_image]
 
@@ -111,7 +111,7 @@ def test_systeminfo(host, docker_image):
 
 @all_images
 def test_ssh_service(host, docker_image):
-    name = "sshd" if docker_image == "rockylinux9" else "ssh"
+    name = "sshd" if docker_image == "rockylinux10" else "ssh"
     ssh = host.service(name)
     # wait at max 10 seconds for ssh is running
     for _ in range(10):
@@ -205,7 +205,7 @@ def test_process(host, docker_image):
     assert init.user == "root"
 
     args, comm = {
-        "rockylinux9": ("/usr/sbin/init", "systemd"),
+        "rockylinux10": ("/usr/sbin/init", "systemd"),
         "debian_trixie": ("/sbin/init", "systemd"),
     }[docker_image]
     assert init.args == args
