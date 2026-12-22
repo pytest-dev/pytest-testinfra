@@ -66,7 +66,12 @@ RUN /v/bin/pip install -U pip
 RUN /v/bin/pip install 'requests==2.30.0'
 
 # install salt
-RUN python3 -m pip install --break-system-packages --no-cache salt tornado distro looseversion msgpack pyyaml packaging jinja2
+# timelib (salt dependency) has no linux wheel and must be compiled
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends gcc libc6-dev python3-dev && \
+    python3 -m pip install --break-system-packages --no-cache salt tornado distro looseversion msgpack pyyaml packaging jinja2 && \
+    apt-get -y purge --auto-remove gcc libc6-dev python3-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 ENV LANG fr_FR.ISO-8859-15
 ENV LANGUAGE fr_FR
