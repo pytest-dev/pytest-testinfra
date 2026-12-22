@@ -11,16 +11,16 @@ jobs:
     environment:
       name: pypi
       url: https://pypi.org/p/pytest-testinfra
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     permissions:
       id-token: write
     env:
       FORCE_COLOR: 1
       PY_COLORS: 1
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Switch to using Python 3.13 by default
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "3.13"
     - name: Install dependencies
