@@ -28,7 +28,7 @@ all_images = pytest.mark.testinfra_hosts(
         f"docker://{image}"
         for image in (
             "rockylinux9",
-            "debian_bookworm",
+            "debian_trixie",
         )
     ]
 )
@@ -40,13 +40,13 @@ def test_package(host, docker_image):
     ssh = host.package("openssh-server")
     version = {
         "rockylinux9": "9.",
-        "debian_bookworm": "1:9.2",
+        "debian_trixie": "1:10.0",
     }[docker_image]
     assert ssh.is_installed
     assert ssh.version.startswith(version)
     release = {
         "rockylinux9": ".el9",
-        "debian_bookworm": None,
+        "debian_trixie": None,
     }[docker_image]
     if release is None:
         with pytest.raises(NotImplementedError):
@@ -58,7 +58,7 @@ def test_package(host, docker_image):
 def test_held_package(host):
     python = host.package("python3")
     assert python.is_installed
-    assert python.version.startswith("3.11.")
+    assert python.version.startswith("3.13.")
 
 
 @pytest.mark.destructive
@@ -83,10 +83,7 @@ def test_non_default_package_tool(host):
 def test_uninstalled_package_version(host):
     with pytest.raises(AssertionError) as excinfo:
         host.package("zsh").version  # noqa: B018
-    assert (
-        "The package zsh is not installed, dpkg-query output: unknown ok not-installed"
-        in str(excinfo.value)
-    )
+    assert "Unexpected exit code 1 " in str(excinfo.value)
     assert host.package("sudo").is_installed
     host.check_output("apt-get -y remove sudo")
     assert not host.package("sudo").is_installed
@@ -104,7 +101,7 @@ def test_systeminfo(host, docker_image):
 
     release, distribution, codename, arch = {
         "rockylinux9": (r"^9.\d+$", "rocky", None, "x86_64"),
-        "debian_bookworm": (r"^12", "debian", "bookworm", "x86_64"),
+        "debian_trixie": (r"^13", "debian", "trixie", "x86_64"),
     }[docker_image]
 
     assert host.system_info.distribution == distribution
@@ -138,12 +135,12 @@ def test_service_systemd_mask(host):
 
 def test_salt(host):
     ssh_version = host.salt("pkg.version", "openssh-server", local=True)
-    assert ssh_version.startswith("1:9.2")
+    assert ssh_version.startswith("1:10.0")
 
 
 def test_puppet_resource(host):
     resource = host.puppet_resource("package", "openssh-server")
-    assert resource["openssh-server"]["ensure"].startswith("1:9.2")
+    assert resource["openssh-server"]["ensure"].startswith("1:10.0")
 
 
 def test_facter(host):
@@ -209,7 +206,7 @@ def test_process(host, docker_image):
 
     args, comm = {
         "rockylinux9": ("/usr/sbin/init", "systemd"),
-        "debian_bookworm": ("/sbin/init", "systemd"),
+        "debian_trixie": ("/sbin/init", "systemd"),
     }[docker_image]
     assert init.args == args
     assert init.comm == comm
@@ -219,14 +216,15 @@ def test_user(host):
     user = host.user("sshd")
     assert user.exists
     assert user.name == "sshd"
-    assert user.uid == 100
+    # uid is dynamically allocated by systemd-sysusers
+    assert 0 < user.uid < 1000
     assert user.gid == 65534
     assert user.group == "nogroup"
     assert user.gids == [65534]
     assert user.groups == ["nogroup"]
     assert user.shell == "/usr/sbin/nologin"
     assert user.home == "/run/sshd"
-    assert user.password == "!"
+    assert user.password == "!*"
 
 
 def test_user_get_all_users(host):
@@ -349,10 +347,10 @@ def test_ansible_unavailable(host):
     assert expected in str(excinfo.value)
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie")
 def test_ansible_module(host):
     setup = host.ansible("setup")["ansible_facts"]
-    assert setup["ansible_lsb"]["codename"] == "bookworm"
+    assert setup["ansible_lsb"]["codename"] == "trixie"
     passwd = host.ansible("file", "path=/etc/passwd state=file")
     assert passwd["changed"] is False
     assert passwd["gid"] == 0
@@ -373,25 +371,25 @@ def test_ansible_module(host):
         host.ansible("command", "zzz", check=False)
     except host.ansible.AnsibleException as exc:
         assert exc.result["rc"] == 2
-        # notez que the debian bookworm container is set to LANG=fr_FR
-        assert exc.result["msg"] == ("[Errno 2] Aucun fichier ou dossier de ce type")
+        # notez que the debian trixie container is set to LANG=fr_FR
+        assert exc.result["msg"] == ("[Errno 2] Aucun fichier ou dossier de ce nom")
 
     result = host.ansible("command", "echo foo", check=False)
     assert result["stdout"] == "foo"
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie")
 def test_ansible_get_variables_flat_wo_child_groups(host):
     """Test AnsibleRunner.get_variables() with parent groups only"""
     variables = host.ansible.get_variables()
     assert variables["myvar"] == "foo"
     assert variables["myhostvar"] == "bar"
     assert variables["mygroupvar"] == "qux"
-    assert variables["inventory_hostname"] == "debian_bookworm"
+    assert variables["inventory_hostname"] == "debian_trixie"
     assert variables["group_names"] == ["all", "testgroup"]
     assert variables["groups"] == {
-        "all": ["debian_bookworm"],
-        "testgroup": ["debian_bookworm"],
+        "all": ["debian_trixie"],
+        "testgroup": ["debian_trixie"],
     }
 
 
@@ -421,9 +419,7 @@ def test_ansible_get_variables_w_child_groups():
         assert get_variables("host_c")["group_names"] == ["all", "toplevel2"]
 
 
-@pytest.mark.testinfra_hosts(
-    "ansible://debian_bookworm", "ansible://user@debian_bookworm"
-)
+@pytest.mark.testinfra_hosts("ansible://debian_trixie", "ansible://user@debian_trixie")
 def test_ansible_module_become(host):
     user_name = host.user().name
     assert host.ansible("shell", "echo $USER", check=False)["stdout"] == user_name
@@ -441,7 +437,7 @@ def test_ansible_module_become(host):
         )
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie")
 def test_ansible_module_options(host):
     assert (
         host.ansible(
@@ -555,7 +551,7 @@ def test_sudo_fail_from_root(host):
         assert host.user().name == "root"
 
 
-@pytest.mark.testinfra_hosts("docker://user@debian_bookworm")
+@pytest.mark.testinfra_hosts("docker://user@debian_trixie")
 def test_sudo_to_root(host):
     assert host.user().name == "user"
     with host.sudo():
@@ -573,7 +569,7 @@ def test_command_execution(host):
 
 def test_pip(host):
     # get_packages
-    assert host.pip.get_packages()["pip"]["version"].startswith("23.")
+    assert host.pip.get_packages()["pip"]["version"].startswith("25.")
     pkg = host.pip.get_packages(pip_path="/v/bin/pip")["requests"]
     assert pkg["version"] == "2.30.0"
     # outdated
@@ -587,7 +583,7 @@ def test_pip(host):
     pkg = host.pip("requests", pip_path="/v/bin/pip")
     assert pkg.is_installed
     # version
-    assert host.pip("pip").version.startswith("23.")
+    assert host.pip("pip").version.startswith("25.")
     assert pkg.version == "2.30.0"
     assert host.pip("does_not_exist").version == ""
 
@@ -671,7 +667,7 @@ def test_addr(host):
         assert isinstance(ip_address(ip), (IPv4Address, IPv6Address))
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie")
 def test_addr_namespace(host):
     namespace_lookup = host.addr("localhost", "ns1")
     assert not namespace_lookup.namespace_exists

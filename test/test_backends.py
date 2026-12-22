@@ -24,36 +24,36 @@ from testinfra.backend.winrm import _quote
 from testinfra.utils.ansible_runner import AnsibleRunner
 
 HOSTS = [
-    "ssh://debian_bookworm",
-    "safe-ssh://debian_bookworm",
-    "docker://debian_bookworm",
-    "paramiko://debian_bookworm",
-    "ansible://debian_bookworm",
-    "ansible://debian_bookworm?force_ansible=True",
+    "ssh://debian_trixie",
+    "safe-ssh://debian_trixie",
+    "docker://debian_trixie",
+    "paramiko://debian_trixie",
+    "ansible://debian_trixie",
+    "ansible://debian_trixie?force_ansible=True",
 ]
 USER_HOSTS = [
-    "ssh://user@debian_bookworm",
-    "safe-ssh://user@debian_bookworm",
-    "docker://user@debian_bookworm",
-    "paramiko://user@debian_bookworm",
-    "ansible://user@debian_bookworm",
-    "ansible://user@debian_bookworm?force_ansible=True",
+    "ssh://user@debian_trixie",
+    "safe-ssh://user@debian_trixie",
+    "docker://user@debian_trixie",
+    "paramiko://user@debian_trixie",
+    "ansible://user@debian_trixie",
+    "ansible://user@debian_trixie?force_ansible=True",
 ]
 SUDO_HOSTS = [
-    "ssh://user@debian_bookworm?sudo=True",
-    "safe-ssh://user@debian_bookworm?sudo=True",
-    "docker://user@debian_bookworm?sudo=True",
-    "paramiko://user@debian_bookworm?sudo=True",
-    "ansible://user@debian_bookworm?sudo=True",
-    "ansible://user@debian_bookworm?force_ansible=True&sudo=True",
+    "ssh://user@debian_trixie?sudo=True",
+    "safe-ssh://user@debian_trixie?sudo=True",
+    "docker://user@debian_trixie?sudo=True",
+    "paramiko://user@debian_trixie?sudo=True",
+    "ansible://user@debian_trixie?sudo=True",
+    "ansible://user@debian_trixie?force_ansible=True&sudo=True",
 ]
 SUDO_USER_HOSTS = [
-    "ssh://debian_bookworm?sudo=True&sudo_user=user",
-    "safe-ssh://debian_bookworm?sudo=True&sudo_user=user",
-    "docker://debian_bookworm?sudo=True&sudo_user=user",
-    "paramiko://debian_bookworm?sudo=True&sudo_user=user",
-    "ansible://debian_bookworm?sudo=True&sudo_user=user",
-    "ansible://debian_bookworm?force_ansible=True&sudo=True&sudo_user=user",
+    "ssh://debian_trixie?sudo=True&sudo_user=user",
+    "safe-ssh://debian_trixie?sudo=True&sudo_user=user",
+    "docker://debian_trixie?sudo=True&sudo_user=user",
+    "paramiko://debian_trixie?sudo=True&sudo_user=user",
+    "ansible://debian_trixie?sudo=True&sudo_user=user",
+    "ansible://debian_trixie?force_ansible=True&sudo=True&sudo_user=user",
 ]
 
 
@@ -76,13 +76,13 @@ def test_command(host):
 
 @pytest.mark.testinfra_hosts(*HOSTS)
 def test_encoding(host):
-    # bookworm image is fr_FR@ISO-8859-15
+    # trixie image is fr_FR@ISO-8859-15
     cmd = host.run("ls -l %s", "/é")
     if host.backend.get_connection_type() == "docker":
         # docker bug ?
         assert cmd.stderr_bytes == (
             b"ls: impossible d'acc\xe9der \xe0 '/\xef\xbf\xbd': "
-            b"Aucun fichier ou dossier de ce type\n"
+            b"Aucun fichier ou dossier de ce nom\n"
         )
     elif host.backend.get_connection_type() == "ansible" and host.backend.force_ansible:
         # XXX: this encoding issue comes directly from ansible
@@ -90,19 +90,19 @@ def test_encoding(host):
         assert cmd.failed
         assert "surrogates not allowed" in cmd.stderr or (
             cmd.stderr
-            == "ls: impossible d'acc\udce9der \udce0 '/é': Aucun fichier ou dossier de ce type"
+            == "ls: impossible d'acc\udce9der \udce0 '/é': Aucun fichier ou dossier de ce nom"
         )
     else:
         assert cmd.stderr_bytes == (
             b"ls: impossible d'acc\xe9der \xe0 '/\xe9': "
-            b"Aucun fichier ou dossier de ce type\n"
+            b"Aucun fichier ou dossier de ce nom\n"
         )
         assert cmd.stderr == (
-            "ls: impossible d'accéder à '/é': Aucun fichier ou dossier de ce type\n"
+            "ls: impossible d'accéder à '/é': Aucun fichier ou dossier de ce nom\n"
         )
 
 
-@pytest.mark.testinfra_hosts("ansible://debian_bookworm?force_ansible=True")
+@pytest.mark.testinfra_hosts("ansible://debian_trixie?force_ansible=True")
 def test_ansible_any_error_fatal(host):
     os.environ["ANSIBLE_ANY_ERRORS_FATAL"] = "True"
     try:

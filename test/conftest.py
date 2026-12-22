@@ -55,7 +55,7 @@ ANSIBLE_HOSTVARS = """$ANSIBLE_VAULT;1.1;AES256
 
 DOCKER_IMAGES = [
     "rockylinux9",
-    "debian_bookworm",
+    "debian_trixie",
 ]
 
 
@@ -207,7 +207,7 @@ def pytest_generate_tests(metafunc):
                 break
         else:
             # Default
-            hosts = ["docker://debian_bookworm"]
+            hosts = ["docker://debian_trixie"]
         metafunc.parametrize("host", hosts, indirect=True, scope="function")
 
 
