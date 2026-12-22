@@ -126,7 +126,7 @@ def test_ssh_service(host, docker_image):
 
 @all_images
 def test_service_systemd_mask(host, docker_image):
-    name = "sshd" if docker_image == "rockylinux9" else "ssh"
+    name = "sshd" if docker_image == "rockylinux10" else "ssh"
     ssh = host.service(name)
     assert not ssh.is_masked
     host.run(f"systemctl mask -- {name}")
