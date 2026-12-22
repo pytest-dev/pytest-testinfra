@@ -59,7 +59,12 @@ def get_ansible_inventory(
     if inventory_file:
         cmd += " -i %s"
         args += [inventory_file]
-    return json.loads(local.check_output(cmd, *args))  # type: ignore[no-any-return]
+    # ansible-core masks vaulted values on stdout, but not with --output
+    with tempfile.TemporaryDirectory() as d:
+        output = os.path.join(d, "inventory.json")
+        local.check_output(cmd + " --output %s", *args, output)
+        with open(output, encoding="utf-8") as f:
+            return json.load(f)  # type: ignore[no-any-return]
 
 
 def get_ansible_host(
