@@ -683,18 +683,19 @@ def test_addr_namespace(host):
 )
 def test_interface(host, family):
     # exist
-    assert host.interface("eth0", family=family).exists
+    assert host.interface("lo", family=family).exists
     assert not host.interface("does_not_exist", family=family).exists
+    # names and default
+    # the default interface name depends on the container engine
+    default_itf = host.interface.default(family)
+    assert default_itf.exists
+    assert default_itf.name != "lo"
+    assert {"lo", default_itf.name} <= set(host.interface.names())
     # addresses
-    addresses = host.interface.default(family).addresses
+    addresses = default_itf.addresses
     assert len(addresses) > 0
     for add in addresses:
         try:
             ip_address(add)
         except ValueError:
             pytest.fail(f"{add} is not a valid IP address")
-    # names and default
-    assert "eth0" in host.interface.names()
-    default_itf = host.interface.default(family)
-    assert default_itf.name == "eth0"
-    assert default_itf.exists
