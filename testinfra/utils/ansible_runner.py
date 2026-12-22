@@ -217,8 +217,11 @@ def get_ansible_host(
         version = None
     if version == 6:
         spec += "[" + testinfra_host + "]"
+    elif connection in ("ssh", "paramiko"):
+        # only these backends unquote the host name
+        spec += urllib.parse.quote(testinfra_host, safe="")
     else:
-        spec += urllib.parse.quote(testinfra_host)
+        spec += testinfra_host
     if port:
         spec += f":{port}"
     return testinfra.get_host(spec, **kwargs)

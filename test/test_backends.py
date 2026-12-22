@@ -218,7 +218,24 @@ def test_ansible_get_variables():
             {},
             b"host ansible_host=vsock%555",
             {
+                "NAME": "ssh",
                 "host.name": "vsock%555",
+            },
+        ),
+        (
+            {},
+            b"host ansible_host=vsock/555",
+            {
+                "NAME": "ssh",
+                "host.name": "vsock/555",
+            },
+        ),
+        (
+            {},
+            b"host ansible_connection=lxd ansible_host=remote:container",
+            {
+                "NAME": "lxc",
+                "name": "remote:container",
             },
         ),
         (
