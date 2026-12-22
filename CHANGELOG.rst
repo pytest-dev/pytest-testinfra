@@ -2,6 +2,25 @@
 Changelog
 =========
 
+11.0.0 (2026-12-22)
+===================
+
+* [BREAKING] pytest-testinfra now require python >= 3.11
+* [BREAKING] Raise RuntimeError with a clear message when an Ansible host is unreachable (#356)
+* [NEW] Allow VSOCK addresses in ansible_host (#816)
+* [FIX] Fix vaulted variables returned as $REDACTED$ by get_variables() with ansible-core >= 2.22
+* [FIX] Handle ansible errors containing only a message
+* [FIX] Fix Paramiko backend with "ProxyCommand none" in ssh config (#831)
+* [FIX] Do not override explicit username with ssh config in Paramiko backend
+* [FIX] Add 4 to the expected exit code when running "systemctl is-enabled" (#801)
+* [DOC] Recommend checking existence of a resource before accessing its properties
+* [DOC] Add release dates to changelog
+* [DOC] Add a maintenance notice
+* [MISC] Use get_plugin() instead of the getplugin() alias
+* [MISC] Run tests on debian trixie and rockylinux 10
+* [MISC] Use python 3.13 during tests
+* [MISC] Also run lint for py 3.14 and 3.15
+
 10.2.2 (2025-03-30)
 ===================
 
