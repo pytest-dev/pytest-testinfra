@@ -147,12 +147,11 @@ def test_puppet_resource(host):
 
 
 def test_facter(host):
-    assert host.facter()["os"]["distro"]["codename"] == "bookworm"
-    assert host.facter("virtual") in (
-        {"virtual": "docker"},
-        {"virtual": "hyperv"},  # GitHub action uses hyperv
-        {"virtual": "physical"},  # I've this on my machine...
-    )
+    assert host.facter()["os"]["distro"]["codename"] == "trixie"
+    # the value depends on the hypervisor running the container
+    virtual = host.facter("virtual")
+    assert list(virtual) == ["virtual"]
+    assert virtual["virtual"]
 
 
 def test_sysctl(host):
