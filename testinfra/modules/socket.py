@@ -348,8 +348,12 @@ class BSDSocket(Socket):
                     remote_host, remote_port = remote.rsplit(".", 1)
                     remote_port = int(remote_port)
                     yield protocol, host, port, remote_host, remote_port
-            elif len(splitted) == 9 and splitted[1] in ("stream", "dgram"):
-                if (splitted[4] != "0" and listening) or (
-                    splitted[4] == "0" and not listening
-                ):
-                    yield "unix", splitted[-1]
+            elif (
+                len(splitted) == 9
+                and splitted[1] in ("stream", "dgram")
+                and (
+                    (splitted[4] != "0" and listening)
+                    or (splitted[4] == "0" and not listening)
+                )
+            ):
+                yield "unix", splitted[-1]
