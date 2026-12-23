@@ -135,6 +135,12 @@ def test_service_systemd_mask(host, docker_image):
     assert not ssh.is_masked
 
 
+@all_images
+def test_service_systemd_ssh_is_valid(host, docker_image):
+    name = "sshd" if docker_image == "rockylinux10" else "ssh"
+    assert host.service(name).is_valid
+
+
 def test_service_systemd_invalid_unit_is_not_valid(host):
     unit_file = "/etc/systemd/system/testinfra-invalid.service"
     host.check_output(
