@@ -20,7 +20,7 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 
 import pytest
 
-from testinfra.modules.socket import parse_socketspec
+from testinfra.modules.socket import Socket, parse_socketspec
 from testinfra.utils.ansible_runner import AnsibleRunner
 
 all_images = pytest.mark.testinfra_hosts(
@@ -167,6 +167,24 @@ def test_parse_socketspec():
         "can:be.any/thing:22",
         None,
     )
+
+
+@pytest.mark.parametrize(
+    "spec,listening",
+    [
+        ("tcp://0.0.0.0:80", True),
+        ("tcp://127.0.0.1:80", True),
+        ("tcp://127.0.0.1:81", False),
+        ("tcp://::1:80", False),
+        ("tcp://:::80", False),
+        ("tcp://80", False),
+    ],
+)
+def test_socket_listening_on_all_ipv4_only(monkeypatch, spec, listening):
+    monkeypatch.setattr(
+        Socket, "_iter_sockets", lambda self, _: iter([("tcp", "0.0.0.0", 80)])
+    )
+    assert Socket(spec).is_listening is listening
 
 
 def test_socket(host):

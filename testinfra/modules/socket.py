@@ -113,8 +113,8 @@ class Socket(Module):
         return any([allipv6, all([allipv4, allipv6])]) or (
             self.host is not None
             and (
-                (":" in self.host and allipv6 in sockets)
-                or (":" not in self.host and allipv4 in sockets)
+                (":" in self.host and allipv6)
+                or (":" not in self.host and allipv4)
                 or (self.protocol, self.host, self.port) in sockets
             )
         )
