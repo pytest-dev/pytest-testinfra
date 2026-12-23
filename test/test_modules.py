@@ -152,6 +152,18 @@ def test_service_systemd_invalid_unit_is_not_valid(host):
         host.run(f"rm -f -- {unit_file}")
 
 
+@all_images
+def test_service_systemd_unit_name_prefix_does_not_exist(host):
+    assert not host.service("ss").exists
+
+
+def test_service_systemd_root_mount(host):
+    root = host.service("-.mount")  # systemd unit for mounting /
+    assert root.exists
+    assert root.is_valid
+    assert root.is_running
+
+
 def test_salt(host):
     ssh_version = host.salt("pkg.version", "openssh-server", local=True)
     assert ssh_version.startswith("1:10.0")
