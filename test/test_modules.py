@@ -135,6 +135,17 @@ def test_service_systemd_mask(host, docker_image):
     assert not ssh.is_masked
 
 
+def test_service_systemd_invalid_unit_is_not_valid(host):
+    unit_file = "/etc/systemd/system/testinfra-invalid.service"
+    host.check_output(
+        f"printf '[Service]\\nExecStart=/bin/true\\nUnknownKey=1\\n' > {unit_file}"
+    )
+    try:
+        assert not host.service("testinfra-invalid").is_valid
+    finally:
+        host.run(f"rm -f -- {unit_file}")
+
+
 def test_salt(host):
     ssh_version = host.salt("pkg.version", "openssh-server", local=True)
     assert ssh_version.startswith("1:10.0")

@@ -216,8 +216,7 @@ class SystemdService(SysvService):
         # stdout for anything.  Nothing means no warns/errors.
         # Docs at https://www.freedesktop.org/software/systemd/man/systemd
         # -analyze.html#Examples%20for%20verify
-        assert (cmd.stdout, cmd.stderr) == ("", "")
-        return True
+        return (cmd.stdout, cmd.stderr) == ("", "")
 
     @property
     def is_masked(self):
