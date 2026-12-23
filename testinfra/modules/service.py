@@ -45,7 +45,13 @@ class Service(Module):
 
     @property
     def is_enabled(self):
-        """Test if service is enabled"""
+        """Test if service is enabled
+
+        For systemd, this follows the exit code of ``systemctl is-enabled``:
+        states such as ``static``, ``indirect`` and ``generated`` count as
+        enabled. A unit without a unit file, such as a mount unit created
+        at runtime, raises ``RuntimeError``.
+        """
         raise NotImplementedError
 
     @property
