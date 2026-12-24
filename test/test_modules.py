@@ -135,6 +135,35 @@ def test_service_systemd_mask(host, docker_image):
     assert not ssh.is_masked
 
 
+@all_images
+def test_service_systemd_ssh_is_valid(host, docker_image):
+    name = "sshd" if docker_image == "rockylinux10" else "ssh"
+    assert host.service(name).is_valid
+
+
+def test_service_systemd_invalid_unit_is_not_valid(host):
+    unit_file = "/etc/systemd/system/testinfra-invalid.service"
+    host.check_output(
+        f"printf '[Service]\\nExecStart=/bin/true\\nUnknownKey=1\\n' > {unit_file}"
+    )
+    try:
+        assert not host.service("testinfra-invalid").is_valid
+    finally:
+        host.run(f"rm -f -- {unit_file}")
+
+
+@all_images
+def test_service_systemd_unit_name_prefix_does_not_exist(host):
+    assert not host.service("ss").exists
+
+
+def test_service_systemd_root_mount(host):
+    root = host.service("-.mount")  # systemd unit for mounting /
+    assert root.exists
+    assert root.is_valid
+    assert root.is_running
+
+
 def test_salt(host):
     ssh_version = host.salt("pkg.version", "openssh-server", local=True)
     assert ssh_version.startswith("1:10.0")
