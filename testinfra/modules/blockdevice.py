@@ -86,7 +86,7 @@ class BlockDevice(Module):
         >>> host.block_device("/dev/md0").start_sector
         0
         """
-        return self._data["sector_size"]
+        return self._data["start_sector"]
 
     @property
     def is_writable(self):

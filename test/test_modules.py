@@ -20,6 +20,8 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 
 import pytest
 
+import testinfra
+from testinfra.backend.base import CommandResult
 from testinfra.modules.socket import parse_socketspec
 from testinfra.utils.ansible_runner import AnsibleRunner
 
@@ -282,6 +284,28 @@ def test_empty_command_output(host):
 
 def test_local_command(host):
     assert host.get_host("local://").check_output("true") == ""
+
+
+def test_block_device(monkeypatch):
+    device = testinfra.get_host("local://").block_device("/dev/sda1")
+    result = CommandResult(
+        backend=None,
+        exit_status=0,
+        command="",
+        _stdout=(
+            "RO    RA   SSZ   BSZ        StartSec            Size   Device\n"
+            "rw   256   512  4096            2048    512110190592   /dev/sda1\n"
+        ),
+        _stderr="",
+    )
+    monkeypatch.setattr(device, "run", lambda *args: result)
+    assert device.is_partition
+    assert device.is_writable
+    assert device.ra == 256
+    assert device.sector_size == 512
+    assert device.block_size == 4096
+    assert device.start_sector == 2048
+    assert device.size == 512110190592
 
 
 def test_file(host):
