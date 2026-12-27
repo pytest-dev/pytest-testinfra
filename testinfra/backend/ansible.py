@@ -13,6 +13,7 @@
 import json
 import logging
 import pprint
+import re
 from typing import Any
 
 from testinfra.backend import base
@@ -56,7 +57,10 @@ class AnsibleBackend(base.BaseBackend):
             )
             if host is not None:
                 return host.run(command)
-        out = self.run_ansible("shell", module_args=command, check=False)
+        # Ansible templates module args: emit each "{" that would open a Jinja
+        # tag as an expression, so the shell receives the command unchanged.
+        module_args = re.sub(r"\{(?=[{%#])", "{{ '{' }}", command)
+        out = self.run_ansible("shell", module_args=module_args, check=False)
         if "module_stdout" in out:
             data = json.loads(out["module_stdout"])
             stdout = data["stdout"]

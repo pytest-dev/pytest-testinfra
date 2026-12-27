@@ -12,6 +12,7 @@
 
 import operator
 import os
+import sys
 import tempfile
 from io import StringIO
 
@@ -520,6 +521,20 @@ def test_ansible_unreachable_host(monkeypatch):
     assert str(exc.value) == (
         "Ansible host host is unreachable: Failed to connect to the host via ssh"
     )
+
+
+def test_ansible_run_does_not_template_command():
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(
+            f"host ansible_connection=local "
+            f"ansible_python_interpreter={sys.executable}\n".encode()
+        )
+        f.flush()
+        host = testinfra.get_host(
+            "ansible://host?force_ansible=True", ansible_inventory=f.name
+        )
+        text = "{{.Names}} {% x %} {# y #} {{{z}}}"
+        assert host.check_output("echo %s", text) == text
 
 
 def test_backend_importables():
