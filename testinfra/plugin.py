@@ -210,8 +210,9 @@ def pytest_configure(config):
             config.pluginmanager.register(NagiosReporter(out), "nagiosreporter")
 
 
-@pytest.hookimpl(trylast=True)
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_sessionfinish(session, exitstatus):
+    yield
     reporter = session.config.pluginmanager.get_plugin("nagiosreporter")
     if reporter:
         session.exitstatus = reporter.report()
