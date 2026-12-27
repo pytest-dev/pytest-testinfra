@@ -16,10 +16,12 @@ import re
 import tempfile
 import textwrap
 import time
+import types
 from ipaddress import IPv4Address, IPv6Address, ip_address
 
 import pytest
 
+import testinfra
 from testinfra.modules.socket import parse_socketspec
 from testinfra.utils.ansible_runner import AnsibleRunner
 
@@ -337,6 +339,28 @@ def test_file(host):
     host.check_output("chmod 700 /d/f")
     assert f.is_executable
     assert f.mode == 0o700
+
+
+def test_file_darwin_stat(monkeypatch):
+    host = testinfra.get_host("local://")
+    commands = []
+
+    def check_output(command, *args):
+        commands.append(host.backend.quote(command, *args))
+        return "0"
+
+    monkeypatch.setattr(host, "check_output", check_output)
+    monkeypatch.setattr(
+        host, "system_info", types.SimpleNamespace(type="darwin"), raising=False
+    )
+    f = host.file("/d/f s")
+    assert (f.user, f.uid, f.group, f.gid) == ("0", 0, "0", 0)
+    assert (f.mode, f.size) == (0, 0)
+    assert f.mtime == datetime.datetime.fromtimestamp(0)
+    assert commands == [
+        f"/usr/bin/stat -f {fmt} '/d/f s'"
+        for fmt in ("%Su", "%u", "%Sg", "%g", "%Lp", "%z", "%m")
+    ]
 
 
 def test_ansible_unavailable(host):

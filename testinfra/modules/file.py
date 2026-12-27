@@ -266,36 +266,38 @@ class GNUFile(File):
 
 
 class BSDFile(File):
+    _stat = "stat"
+
     @property
     def user(self):
-        return self.check_output("stat -f %%Su %s", self.path)
+        return self.check_output(f"{self._stat} -f %%Su %s", self.path)
 
     @property
     def uid(self):
-        return int(self.check_output("stat -f %%u %s", self.path))
+        return int(self.check_output(f"{self._stat} -f %%u %s", self.path))
 
     @property
     def group(self):
-        return self.check_output("stat -f %%Sg %s", self.path)
+        return self.check_output(f"{self._stat} -f %%Sg %s", self.path)
 
     @property
     def gid(self):
-        return int(self.check_output("stat -f %%g %s", self.path))
+        return int(self.check_output(f"{self._stat} -f %%g %s", self.path))
 
     @property
     def mode(self):
         # Supply a base of 8 when parsing an octal integer
         # e.g. int('644', 8) -> 420
-        return int(self.check_output("stat -f %%Lp %s", self.path), 8)
+        return int(self.check_output(f"{self._stat} -f %%Lp %s", self.path), 8)
 
     @property
     def mtime(self):
-        ts = self.check_output("stat -f %%m %s", self.path)
+        ts = self.check_output(f"{self._stat} -f %%m %s", self.path)
         return datetime.datetime.fromtimestamp(float(ts))
 
     @property
     def size(self):
-        return int(self.check_output("stat -f %%z %s", self.path))
+        return int(self.check_output(f"{self._stat} -f %%z %s", self.path))
 
     @property
     def md5sum(self):
@@ -307,6 +309,9 @@ class BSDFile(File):
 
 
 class DarwinFile(BSDFile):
+    # GNU stat, which has other options, can come first in PATH with coreutils
+    _stat = "/usr/bin/stat"
+
     @property
     def linked_to(self):
         link_script = f"""
