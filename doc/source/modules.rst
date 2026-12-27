@@ -39,6 +39,10 @@ host
 
        :class:`testinfra.modules.blockdevice.BlockDevice` class
 
+    .. attribute:: brew
+
+       :class:`testinfra.modules.package.HomebrewPackage` class
+
     .. attribute:: docker
 
        :class:`testinfra.modules.docker.Docker` class
@@ -206,6 +210,18 @@ Package
 
 .. autoclass:: testinfra.modules.package.Package
    :members:
+
+.. autoclass:: testinfra.modules.package.HomebrewPackage(name)
+
+   On Linux, ``host.package`` prefers the system package manager. Use
+   ``host.brew`` to check a Homebrew formula on the same host. The
+   ``brew`` command must be on the target host's ``PATH``.
+
+   .. code-block:: python
+
+       def test_packages(host):
+           assert host.package("git").is_installed
+           assert host.brew("git-delta").is_installed
 
 
 Pip
