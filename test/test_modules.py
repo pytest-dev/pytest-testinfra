@@ -17,9 +17,12 @@ import tempfile
 import textwrap
 import time
 from ipaddress import IPv4Address, IPv6Address, ip_address
+from unittest.mock import Mock
 
 import pytest
 
+from testinfra.host import Host
+from testinfra.modules.package import DebianPackage, RpmPackage
 from testinfra.modules.socket import parse_socketspec
 from testinfra.utils.ansible_runner import AnsibleRunner
 
@@ -32,6 +35,25 @@ all_images = pytest.mark.testinfra_hosts(
         )
     ]
 )
+
+
+@pytest.mark.parametrize(
+    ("distribution", "native"), [("debian", DebianPackage), ("fedora", RpmPackage)]
+)
+def test_brew_alongside_system_packages(distribution, native):
+    host = Host(Mock())
+    host.system_info = Mock(type="linux", distribution=distribution)
+    host.check_output = Mock(return_value='[{"installed": [{"version": "1.2.3"}]}]')
+
+    assert isinstance(host.package("git"), native)
+    formula = host.brew("git-delta")
+    assert formula.is_installed
+    assert formula.version == "1.2.3"
+    host.check_output.assert_called_with("brew info --formula --json %s", "git-delta")
+
+    host.check_output.return_value = '[{"installed": []}]'
+    assert not host.brew("git").is_installed
+    assert isinstance(host.package("git"), native)
 
 
 @all_images

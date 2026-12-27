@@ -32,7 +32,7 @@ class Package(Module):
 
         - apk (Alpine)
         - apt (Debian, Ubuntu, ...)
-        - brew (macOS)
+        - brew (macOS, or use host.brew on Linux)
         - pacman (Arch, Manjaro )
         - pkg (FreeBSD)
         - pkg_info (NetBSD)
@@ -229,6 +229,13 @@ class ChocolateyPackage(Package):
 
 
 class HomebrewPackage(Package):
+    """Test a Homebrew formula via the brew command."""
+
+    @classmethod
+    def get_module_class(cls, host):
+        # An explicit host.brew lookup must skip system package detection.
+        return cls
+
     @property
     def is_installed(self):
         info = self.check_output("brew info --formula --json %s", self.name)

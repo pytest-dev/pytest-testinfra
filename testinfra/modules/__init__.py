@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 modules = {
     "addr": "addr:Addr",
     "ansible": "ansible:Ansible",
+    "brew": "package:HomebrewPackage",
     "command": "command:Command",
     "docker": "docker:Docker",
     "podman": "podman:Podman",
