@@ -110,14 +110,12 @@ class Socket(Module):
             return ("unix", self.host) in sockets
         allipv4 = (self.protocol, "0.0.0.0", self.port) in sockets
         allipv6 = (self.protocol, "::", self.port) in sockets
-        return any([allipv6, all([allipv4, allipv6])]) or (
-            self.host is not None
-            and (
-                (":" in self.host and allipv6 in sockets)
-                or (":" not in self.host and allipv4 in sockets)
-                or (self.protocol, self.host, self.port) in sockets
-            )
-        )
+        if self.host is None:
+            # Preserve existing host-less behavior for dual-stack compatibility.
+            return allipv6
+        if ":" in self.host:
+            return allipv6 or (self.protocol, self.host, self.port) in sockets
+        return allipv4 or (self.protocol, self.host, self.port) in sockets
 
     @property
     def clients(self) -> list[tuple[str, int] | None]:
