@@ -21,6 +21,7 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 import pytest
 
 from testinfra.modules.socket import parse_socketspec
+from testinfra.modules.user import WindowsUser
 from testinfra.utils.ansible_runner import AnsibleRunner
 
 all_images = pytest.mark.testinfra_hosts(
@@ -697,3 +698,26 @@ def test_interface(host, family):
             ip_address(add)
         except ValueError:
             pytest.fail(f"{add} is not a valid IP address")
+
+
+@pytest.mark.parametrize(
+    "expires,expected",
+    [
+        ("Never", None),
+        ("1/5/2027 3:04:05 PM", datetime.datetime(2027, 1, 5, 15, 4, 5)),
+    ],
+)
+def test_windows_user_net_user_fields(monkeypatch, expires, expected):
+    lines = {
+        '"Comment"': "Comment                      Built-in account",
+        '"Account expires"': f"Account expires              {expires}",
+    }
+
+    def check_output(self, command, name):
+        (line,) = [v for k, v in lines.items() if command.endswith(f"findstr /B /C:{k}")]
+        return line
+
+    monkeypatch.setattr(WindowsUser, "check_output", check_output)
+    user = WindowsUser("Administrator")
+    assert user.gecos == "Built-in account"
+    assert user.expiration_date == expected

@@ -247,8 +247,8 @@ class WindowsUser(User):
 
     @property
     def gecos(self):
-        comment = self.check_output('net user %s | find /B /C:"Comment"', self.name)
-        return comment.split().strip()[1]
+        comment = self.check_output('net user %s | findstr /B /C:"Comment"', self.name)
+        return comment[len("Comment") :].strip()
 
     @property
     def password(self):
@@ -257,11 +257,10 @@ class WindowsUser(User):
     @property
     def expiration_date(self):
         expiration = self.check_output(
-            'net user %s | findstr /B /C:"Password \
-                                       expires"',
+            'net user %s | findstr /B /C:"Account expires"',
             self.name,
         )
-        expiration = expiration.split().strip()[1]
+        expiration = expiration[len("Account expires") :].strip()
         if expiration == "Never":
             return None
-        return datetime.datetime.strptime(expiration, "%m/%d/%Y %H:%M%S %p")
+        return datetime.datetime.strptime(expiration, "%m/%d/%Y %I:%M:%S %p")
