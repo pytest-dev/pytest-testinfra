@@ -10,7 +10,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import re
+
 from testinfra.modules.base import Module
+
+
+def _unescape(value):
+    # /proc/mounts writes space, tab, newline and backslash as octal, e.g. \040
+    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), value)
 
 
 class MountPoint(Module):
@@ -129,10 +136,10 @@ class LinuxMountPoint(MountPoint):
                 continue
 
             yield {
-                "path": splitted[1],
-                "device": splitted[0],
+                "path": _unescape(splitted[1]),
+                "device": _unescape(splitted[0]),
                 "filesystem": splitted[2],
-                "options": splitted[3].split(","),
+                "options": [_unescape(o) for o in splitted[3].split(",")],
             }
 
 
